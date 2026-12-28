@@ -40,11 +40,6 @@ inteact with the API,
 python manage.py shell
 ```
 
-## Managing the Django Admin 
-- Username: vkupiec
-- Email: vkupiecki@gmail.com
-- Password: password
-
 ```
 python manage.py runserver
 ```

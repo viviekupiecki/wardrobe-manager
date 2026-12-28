@@ -18,6 +18,6 @@ from django.contrib import admin
 from django.urls import path, include
 
 urlpatterns = [
-    path("wardrobe-items/", include("wardrobes.urls")),
+    path("app/", include("app.urls")),
     path("admin/", admin.site.urls)
 ]
