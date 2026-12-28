@@ -24,7 +24,7 @@ brew install --cask tablepro
 
 Create migrations for model changes,
 ```
-python manage.py makemigrations wardrobe
+python manage.py makemigrations app
 ```
 
 Apply changes to the database
