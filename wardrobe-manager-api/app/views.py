@@ -1,4 +1,3 @@
-from django.http import HttpResponse
 from rest_framework import viewsets
 from .models import Category, WardrobeItem, Owner, ItemLifecycle
 from .serializers import CategorySerializer, WardrobeItemSerializer, OwnerSerializer, ItemLifecycleSerializer

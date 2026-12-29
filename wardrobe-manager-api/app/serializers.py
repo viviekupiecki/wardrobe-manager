@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Category, WardrobeItem, Owner
+from .models import Category, WardrobeItem, Owner, ItemLifecycle
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -44,6 +44,7 @@ class OwnerSerializer(serializers.ModelSerializer):
 
 class ItemLifecycleSerializer(serializers.ModelSerializer):
     class Meta:
+        model = ItemLifecycle
         fields = [
             "id",
             "lifecycle",

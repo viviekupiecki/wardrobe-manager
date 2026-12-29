@@ -1,10 +1,24 @@
 from django.db import models
 
+
+class ItemLifecycle(models.TextChoices):
+    OWNED = (
+        "OWN",
+        "Owned",
+    )
+    DONATED = (
+        "DON",
+        "Donated",
+    )
+    SOLD = "SOLD", "Sold"
+
+
 class Gender(models.TextChoices):
     MENS = ("MENS", "Men's")
     WOMENS = ("WOMENS", "Women's")
     UNISEX = ("UNISEX", "Unisex")
     KIDS = ("KIDS", "Kids")
+
 
 class Size(models.TextChoices):
     XS = ("XS", "Xtra small")

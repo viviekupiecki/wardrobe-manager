@@ -1,6 +1,6 @@
 from django.db import models
 from django_enum import EnumField
-from .constants import Gender, Size
+from .constants import Gender, Size, ItemLifecycle
 
 class Category(models.Model):
     name = models.CharField(max_length=255)
@@ -31,18 +31,8 @@ class Owner(models.Model):
 
 
 class ItemLifecycle(models.Model):
-    class Lifecycle(models.TextChoices):
-        OWNED = (
-            "OWN",
-            "Owned",
-        )
-        DONATED = (
-            "DON",
-            "Donated",
-        )
-        SOLD = "SOLD", "Sold"
-
-    lifecycle = EnumField(Lifecycle, default=Lifecycle.OWNED)
+    lifecycle = EnumField(ItemLifecycle, default=ItemLifecycle.OWNED)
+    diplay_name = models.CharField(max_length=100, null=True)
     notes = models.TextField(null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
