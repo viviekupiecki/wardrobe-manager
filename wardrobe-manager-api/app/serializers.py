@@ -1,11 +1,11 @@
 from rest_framework import serializers
-from .models import Category, WardrobeItem
+from .models import Category, WardrobeItem, Owner
 
 
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
-        fields = ["id", "name"]
+        fields = ["id", "name", "created_at", "updated_at"]
 
 
 class WardrobeItemSerializer(serializers.ModelSerializer):
@@ -24,4 +24,30 @@ class WardrobeItemSerializer(serializers.ModelSerializer):
             "notes",
             "lifecycle",
             "owner",
+            "created_at",
+            "updated_at",
+        ]
+
+
+class OwnerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Owner
+        fields = [
+            "id",
+            "username",
+            "first_name",
+            "last_name",
+            "email",
+            "created_at",
+            "updated_at",
+        ]
+
+class ItemLifecycleSerializer(serializers.ModelSerializer):
+    class Meta:
+        fields = [
+            "id",
+            "lifecycle",
+            "notes",
+            "created_at",
+            "updated_at",
         ]
