@@ -7,7 +7,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
     serializer_class = CategorySerializer
     
 class WardrobeItemViewSet(viewsets.ModelViewSet):
-    queryset = WardrobeItem.objects.all()
+    queryset = WardrobeItem.objects.select_related("owner")
     serializer_class = WardrobeItemSerializer
     
 class OwnerViewSet(viewsets.ModelViewSet):
