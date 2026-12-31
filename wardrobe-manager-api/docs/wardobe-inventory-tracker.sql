@@ -1,8 +1,7 @@
 -- PostgreSQL schema corresponding to the Django app models.
 -- Django model defaults are shown as SQL defaults for reference. Django's
 -- on_delete behavior is enforced by the ORM, not by these foreign keys.
--- ApparelListingLifecycle TextChoices are validated by Django; they are not
--- stored in a separate lookup table or enforced by a database CHECK constraint.
+-- TextChoices values are stored inline and validated with database constraints.
 -- auth_user is created by Django's built-in authentication migrations.
 
 CREATE TABLE categories (
@@ -35,7 +34,9 @@ CREATE TABLE wardrobe_item_lifecycles (
   created_at timestamp with time zone NOT NULL,
   updated_at timestamp with time zone NOT NULL,
   CONSTRAINT wardrobe_item_lifecycles_lifecycle_choices
-    CHECK (lifecycle IN ('OWN', 'DON', 'SOLD'))
+    CHECK (lifecycle IN ('OWN', 'DON', 'SOLD')),
+  CONSTRAINT wardrobe_item_lifecycles_lifecycle_unique
+    UNIQUE (lifecycle)
 );
 
 CREATE TABLE seasons (
@@ -120,8 +121,18 @@ CREATE TABLE wardrobe_apparel_listings (
     DEFERRABLE INITIALLY DEFERRED,
   CONSTRAINT wardrobe_apparel_listings_owner_fk
     FOREIGN KEY (owner_id) REFERENCES owners (id)
-    DEFERRABLE INITIALLY DEFERRED
+    DEFERRABLE INITIALLY DEFERRED,
+  CONSTRAINT wardrobe_listing_status_valid
+    CHECK (status IN ('DRAFT', 'LISTED', 'SOLD', 'WITHDRAWN')),
+  CONSTRAINT wardrobe_listing_asking_price_nonnegative
+    CHECK (asking_price >= 0),
+  CONSTRAINT wardrobe_listing_selling_price_nonnegative
+    CHECK (selling_price >= 0)
 );
+
+CREATE UNIQUE INDEX unique_listed_item_per_platform
+  ON wardrobe_apparel_listings (wardrobe_item_id, platform_id)
+  WHERE status = 'LISTED';
 
 CREATE INDEX wardrobe_items_category_id_idx
   ON wardrobe_items (category_id);

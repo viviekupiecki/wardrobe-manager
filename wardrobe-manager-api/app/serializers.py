@@ -12,6 +12,8 @@ from .models import (
     WardrobeApparelListing,
     WardrobeItem,
 )
+from .constants import ApparelListingLifecycle as ListingStatus
+from .constants import ItemLifecycle as ItemLifecycleChoices
 from .permissions import is_admin_user
 
 
@@ -193,9 +195,6 @@ class WardrobeItemSerializer(serializers.ModelSerializer):
 
 class WardrobeApparelListingSerializer(serializers.ModelSerializer):
     owner = OwnerSerializer(read_only=True)
-    owner_id = serializers.PrimaryKeyRelatedField(
-        source="owner", queryset=Owner.objects.all(), required=False, write_only=True
-    )
     wardrobe_item = WardrobeItemSummarySerializer(read_only=True)
     wardrobe_item_id = serializers.PrimaryKeyRelatedField(
         source="wardrobe_item",
@@ -210,12 +209,117 @@ class WardrobeApparelListingSerializer(serializers.ModelSerializer):
     def get_fields(self):
         fields = super().get_fields()
         request = self.context.get("request")
-        if request and not is_admin_user(request.user):
-            fields.pop("owner_id")
+        if self.instance is not None:
+            fields.pop("wardrobe_item_id")
+        elif request and not is_admin_user(request.user):
             fields["wardrobe_item_id"].queryset = WardrobeItem.objects.filter(
                 owner__user=request.user
             )
         return fields
+
+    def validate(self, attrs):
+        item = attrs.get(
+            "wardrobe_item",
+            self.instance.wardrobe_item if self.instance is not None else None,
+        )
+        status = attrs.get(
+            "status",
+            self.instance.status if self.instance is not None else ListingStatus.DRAFT,
+        )
+
+        if self.instance is None:
+            if status in (ListingStatus.SOLD, ListingStatus.WITHDRAWN):
+                raise serializers.ValidationError(
+                    {"status": "A new listing must start as DRAFT or LISTED."}
+                )
+            if item.lifecycle.lifecycle != ItemLifecycleChoices.OWNED:
+                raise serializers.ValidationError(
+                    {
+                        "wardrobe_item_id": (
+                            "Only wardrobe items with an OWN lifecycle can be listed."
+                        )
+                    }
+                )
+        elif self.instance.status in (
+            ListingStatus.SOLD,
+            ListingStatus.WITHDRAWN,
+        ) and status != self.instance.status:
+            raise serializers.ValidationError(
+                {"status": "Sold or withdrawn listings cannot be reopened."}
+            )
+        elif status == ListingStatus.SOLD and self.instance.status not in (
+            ListingStatus.LISTED,
+            ListingStatus.SOLD,
+        ):
+            raise serializers.ValidationError(
+                {"status": "Only a LISTED item can be marked SOLD."}
+            )
+
+        if status == ListingStatus.LISTED:
+            if item.lifecycle.lifecycle != ItemLifecycleChoices.OWNED:
+                raise serializers.ValidationError(
+                    {"status": "Only OWN wardrobe items can be listed."}
+                )
+            listing_url = attrs.get(
+                "listing_url",
+                self.instance.listing_url if self.instance is not None else "",
+            )
+            listed_at = attrs.get(
+                "listed_at",
+                self.instance.listed_at if self.instance is not None else None,
+            )
+            errors = {}
+            if not listing_url:
+                errors["listing_url"] = "A listed item must have a listing URL."
+            if listed_at is None:
+                errors["listed_at"] = "A listed item must have a listed timestamp."
+            if errors:
+                raise serializers.ValidationError(errors)
+
+            platform = attrs.get(
+                "platform",
+                self.instance.platform if self.instance is not None else None,
+            )
+            active_listings = WardrobeApparelListing.objects.filter(
+                wardrobe_item=item,
+                platform=platform,
+                status=ListingStatus.LISTED,
+            )
+            if self.instance is not None:
+                active_listings = active_listings.exclude(pk=self.instance.pk)
+            if platform is not None and active_listings.exists():
+                raise serializers.ValidationError(
+                    {"status": "This item already has a LISTED entry for this platform."}
+                )
+
+        if status == ListingStatus.SOLD:
+            transitioning_to_sold = (
+                self.instance is not None
+                and self.instance.status != ListingStatus.SOLD
+            )
+            if transitioning_to_sold:
+                sold_at = attrs.get("sold_at")
+                selling_price = attrs.get("selling_price")
+            else:
+                sold_at = attrs.get(
+                    "sold_at",
+                    self.instance.sold_at if self.instance is not None else None,
+                )
+                selling_price = attrs.get(
+                    "selling_price",
+                    self.instance.selling_price
+                    if self.instance is not None
+                    else None,
+                )
+            errors = {}
+            if sold_at is None:
+                errors["sold_at"] = "A sold listing must have a sold timestamp."
+            if selling_price is None:
+                errors["selling_price"] = "A sold listing must have a selling price."
+            if errors:
+                raise serializers.ValidationError(errors)
+
+        return attrs
 
     class Meta:
         model = WardrobeApparelListing
@@ -233,7 +337,6 @@ class WardrobeApparelListingSerializer(serializers.ModelSerializer):
             "selling_price",
             "currency",
             "owner",
-            "owner_id",
             "created_at",
             "updated_at",
         ]

@@ -1,5 +1,6 @@
 from django.db import models
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django_enum import EnumField
 from .constants import ApparelListingLifecycle, Gender, Size, ItemLifecycle
 from decimal import Decimal
@@ -37,10 +38,17 @@ class Owner(models.Model):
 
     class Meta:
         db_table = "owners"
+        permissions = [
+            ("is_admin", "Can administer wardrobe data"),
+        ]
 
 
 class ItemLifecycle(models.Model):
-    lifecycle = EnumField(ItemLifecycle, default=ItemLifecycle.OWNED)
+    lifecycle = EnumField(
+        ItemLifecycle,
+        default=ItemLifecycle.OWNED,
+        unique=True,
+    )
     diplay_name = models.CharField(max_length=100, null=True)
     notes = models.TextField(null=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -71,7 +79,7 @@ class WardrobeItem(models.Model):
     size = EnumField(Size, default=Size.MD)  # I'm typically a medium
     link = models.URLField(max_length=255, blank=True, default="")
     image = models.ImageField(blank=True, null=True)
-    notes = models.TextField(null=True)
+    notes = models.TextField(blank=True, null=True)
     lifecycle = models.ForeignKey(
         ItemLifecycle, on_delete=models.PROTECT, related_name="wardrobe_items"
     )
@@ -127,7 +135,7 @@ class Platform(models.Model):
 class WardrobeApparelListing(models.Model):
     # One-to-many: a wardrobe item can have many listings; a listing belongs to a wardrobe item
     wardrobe_item = models.ForeignKey(
-        WardrobeItem, on_delete=models.CASCADE, related_name="wardrobe_apparel_listings"
+        WardrobeItem, on_delete=models.PROTECT, related_name="wardrobe_apparel_listings"
     )
     # Many listings can belong to one platform; a platform can have many listings
     platform = models.ForeignKey(
@@ -140,14 +148,19 @@ class WardrobeApparelListing(models.Model):
     )
     listing_url = models.URLField(max_length=255, blank=True, default="")
     listed_at = models.DateTimeField(null=True)
-    # TODO: make sure it's non-negative
-    asking_price = models.DecimalField(max_digits=10, decimal_places=2)
+    asking_price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
 
     sold_at = models.DateTimeField(null=True)
 
-    # TODO: make sure it's non-negative
     selling_price = models.DecimalField(
-        max_digits=10, decimal_places=2, default=Decimal("0.00")
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        validators=[MinValueValidator(Decimal("0.00"))],
     )
     currency = models.CharField(max_length=3)
     # a listing belongs to one owner; an owner can have many listings
@@ -159,3 +172,22 @@ class WardrobeApparelListing(models.Model):
 
     class Meta:
         db_table = "wardrobe_apparel_listings"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=ApparelListingLifecycle.values),
+                name="wardrobe_listing_status_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(asking_price__gte=0),
+                name="wardrobe_listing_asking_price_nonnegative",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(selling_price__gte=0),
+                name="wardrobe_listing_selling_price_nonnegative",
+            ),
+            models.UniqueConstraint(
+                fields=["wardrobe_item", "platform"],
+                condition=models.Q(status=ApparelListingLifecycle.LISTED),
+                name="unique_listed_item_per_platform",
+            ),
+        ]
