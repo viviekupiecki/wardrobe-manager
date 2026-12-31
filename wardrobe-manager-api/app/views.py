@@ -130,7 +130,7 @@ class WardrobeApparelListingViewSet(OwnerScopedViewSetMixin, viewsets.ModelViewS
         )
         if item.lifecycle.lifecycle != ItemLifecycleChoices.OWNED:
             raise ValidationError(
-                {"wardrobe_item_id": "Only OWN wardrobe items can be listed."}
+                {"wardrobe_item_id": "Only OWNED wardrobe items can be listed."}
             )
         if (
             not is_admin_user(self.request.user)

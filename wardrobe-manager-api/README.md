@@ -27,6 +27,12 @@ brew install --cask tablepro
 ## Django Migrations
 *Source: https://docs.djangoproject.com/en/6.1/intro/tutorial02/*
 
+Install the application dependencies from the API project directory:
+
+```sh
+python3 -m pip install -r requirements.txt
+```
+
 Create migrations for model changes,
 ```
 python manage.py makemigrations app
@@ -49,27 +55,37 @@ Now, start the server:
 ```
 python manage.py runserver
 ```
-Open 127.0.0.1:8000/ in your browser; you get the home page of the project
+Open `127.0.0.1:8000/` in your browser; you get the home page of the project
+
+## Seeding Data
+*Source: https://medium.com/@anindya.lokeswara/django-data-seeding-a-quick-guide-b8cfd72be4cc*
+
+For Unix-based systems, the script will be saved as a .sh (shell) file. The script might look like this:
+```
+python manage.py loaddata fixtures/data.json
+```
 
 
 ## Using Django Rest API 
-*reference, https://www.geeksforgeeks.org/python/how-to-create-a-basic-api-using-django-rest-framework/
-*
+Sources 
+- https://www.geeksforgeeks.org/python/how-to-create-a-basic-api-using-django-rest-framework/
+- https://github.com/Brobin/django-seed
 
 ## API authentication and owner access
 The API uses HTTP Basic Authentication; API requests must include a Django user's
 username and password. Use HTTPS outside local development because Basic
 Authentication sends credentials with each request.
 
-Non-admin users can view only wardrobe items and listings owned by their linked
-`Owner` record. Item creation assigns that owner automatically. Listing
-creation derives the listing owner from the selected wardrobe item. Users with
-the `app.is_admin` permission can access all items and listings and create a
+- Non-admin users can view only wardrobe items and listings owned by their linked
+`Owner` record. 
+- Item creation assigns that owner automatically. Listing
+creation derives the listing owner from the selected wardrobe item. 
+- Users with the `app.is_admin` permission can access all items and listings and create a
 listing for any owner's item; the item still determines the listing owner.
-Superusers also have this permission through Django's standard permission
+- Superusers also have this permission through Django's standard permission
 checks. Link an account to an owner through the staff-only Django admin site or
-the admin-only `/app/owners/` API using the `user_id` field. Unlinked accounts
-have no owner-scoped records and cannot create items or listings.
+the admin-only `/app/owners/` API using the `user_id` field. 
+- Unlinked accounts have no owner-scoped records and cannot create items or listings.
 
 Grant API administration to a user with the `app.is_admin` permission:
 
