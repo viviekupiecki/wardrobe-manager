@@ -13,6 +13,13 @@ class ItemLifecycle(models.TextChoices):
     SOLD = "SOLD", "Sold"
 
 
+class ApparelListingLifecycle(models.TextChoices):
+    DRAFT = "DRAFT", "Draft"
+    LISTED = "LISTED", "Listed"
+    SOLD = "SOLD", "Sold"
+    WITHDRAWN = "WITHDRAWN", "Withdrawn"
+
+
 class Gender(models.TextChoices):
     MENS = ("MENS", "Men's")
     WOMENS = ("WOMENS", "Women's")
