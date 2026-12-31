@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -25,7 +26,18 @@ SECRET_KEY = 'django-insecure-m6so9(^*t70048=j7868+pv8t&s+m15=p1=a7ibpe3thq2rrev
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in (
+        os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+        + [
+            os.environ.get("VERCEL_URL", ""),
+            os.environ.get("VERCEL_BRANCH_URL", ""),
+            os.environ.get("VERCEL_PROJECT_PRODUCTION_URL", ""),
+        ]
+    )
+    if host.strip()
+]
 
 
 # Application definition
